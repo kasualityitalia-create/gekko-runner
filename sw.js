@@ -4,7 +4,7 @@
  * Conforme alle specifiche W3C Service Worker & CacheStorage
  */
 
-const CACHE_NAME = 'gekko-runner-v3';
+const CACHE_NAME = 'gekko-runner-v5';
 
 const ASSETS_TO_CACHE = [
     './',

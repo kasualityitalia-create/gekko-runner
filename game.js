@@ -583,47 +583,6 @@
         }
     }, { passive: false });
 
-    // Pulsanti Touch Dedicati per Smartphone Verticale
-    const btnJumpMob = document.getElementById('btnJumpMob');
-    const btnDuckMob = document.getElementById('btnDuckMob');
-    if (btnJumpMob) {
-        btnJumpMob.textContent = t.jumpTitle;
-        const triggerJump = (e) => {
-            e.preventDefault();
-            if (currentState === STATE.START || currentState === STATE.GAMEOVER) {
-                resetGame();
-            } else {
-                jump();
-            }
-        };
-        btnJumpMob.addEventListener('touchstart', triggerJump, { passive: false });
-        btnJumpMob.addEventListener('mousedown', triggerJump);
-    }
-    if (btnDuckMob) {
-        btnDuckMob.textContent = t.duckTitle;
-        const startDuck = (e) => {
-            e.preventDefault();
-            if (currentState === STATE.START || currentState === STATE.GAMEOVER) {
-                resetGame();
-            } else {
-                duck(999999);
-            }
-        };
-        const stopDuck = (e) => {
-            e.preventDefault();
-            if (gekko.isDucking) {
-                gekko.duckTimer = 0;
-                gekko.isDucking = false;
-                gekko.y = GROUND_Y - gekko.h;
-            }
-        };
-        btnDuckMob.addEventListener('touchstart', startDuck, { passive: false });
-        btnDuckMob.addEventListener('touchend', stopDuck, { passive: false });
-        btnDuckMob.addEventListener('touchcancel', stopDuck, { passive: false });
-        btnDuckMob.addEventListener('mousedown', startDuck);
-        btnDuckMob.addEventListener('mouseup', stopDuck);
-    }
-
     // Gestione Mute con Icone SVG e ARIA Accessibility
     const iconSoundOn = muteBtn.querySelector('.icon-sound-on');
     const iconSoundOff = muteBtn.querySelector('.icon-sound-off');
@@ -1311,25 +1270,25 @@
     // Schermata Game Over Multilingua
     function drawGameOverScreen() {
         ctx.save();
-        ctx.fillStyle = isDarkMode ? 'rgba(18, 18, 20, 0.94)' : 'rgba(255, 255, 255, 0.94)';
+        ctx.fillStyle = isDarkMode ? 'rgba(18, 18, 20, 0.98)' : 'rgba(255, 255, 255, 0.98)';
         ctx.fillRect(0, 0, viewW, V_HEIGHT);
 
         ctx.textAlign = 'center';
 
         ctx.fillStyle = isDarkMode ? '#ffffff' : '#18181b';
-        ctx.font = isPortraitView ? '800 28px monospace' : '800 34px monospace';
-        ctx.fillText(t.gameOver, viewW / 2, V_HEIGHT / 2 - 38);
+        ctx.font = isPortraitView ? '800 32px monospace' : '800 34px monospace';
+        ctx.fillText(t.gameOver, viewW / 2, V_HEIGHT / 2 - 40);
 
         // Contrasto 7.41:1 light / 7.30:1 dark AAA
         ctx.fillStyle = isDarkMode ? '#a1a1aa' : '#52525b';
-        ctx.font = isPortraitView ? '700 13px -apple-system, sans-serif' : '700 14px -apple-system, sans-serif';
-        ctx.fillText(`${t.statsScore}: ${score}   |   ${t.statsPainted}: ${paintedCount}   |   ${t.statsCombo}: x${maxCombo}`, viewW / 2, V_HEIGHT / 2 + 5);
+        ctx.font = isPortraitView ? '700 15px -apple-system, sans-serif' : '700 14px -apple-system, sans-serif';
+        ctx.fillText(`${t.statsScore}: ${score}   |   ${t.statsPainted}: ${paintedCount}   |   ${t.statsCombo}: x${maxCombo}`, viewW / 2, V_HEIGHT / 2 + 6);
 
         const blink = prefersReducedMotion ? true : (Math.floor(Date.now() / 420) % 2 === 0);
         if (blink) {
             ctx.fillStyle = isDarkMode ? '#fafafa' : '#18181b';
-            ctx.font = isPortraitView ? '700 13px monospace' : '700 15px monospace';
-            ctx.fillText(t.restartPrompt, viewW / 2, V_HEIGHT / 2 + 52);
+            ctx.font = isPortraitView ? '800 15px monospace' : '700 15px monospace';
+            ctx.fillText(t.restartPrompt, viewW / 2, V_HEIGHT / 2 + 54);
         }
         ctx.restore();
     }
