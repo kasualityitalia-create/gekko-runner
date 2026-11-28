@@ -436,16 +436,14 @@ body.dark-mode .touch-btn {
     }
 }
 
-/* Modalità Smartphone Verticale (Portrait): Canvas Espanso + Tasti Pollice */
+/* Modalità Smartphone Verticale (Portrait): Fascia Arcade Proporzionata + Tasti Pollice */
 @media (max-width: 768px) and (orientation: portrait) {
-    .game-container {
-        min-height: calc(100dvh - 16px);
+    body {
+        justify-content: center;
     }
 
     .canvas-wrapper {
-        flex: 1;
-        aspect-ratio: auto;
-        min-height: 290px;
+        aspect-ratio: 16 / 10;
     }
 
     .mobile-touch-pad {

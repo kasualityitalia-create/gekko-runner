@@ -386,9 +386,9 @@
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
 
-        if (h / w > 0.55) {
+        if (h / w > 0.48) {
             isPortraitView = true;
-            viewW = Math.min(V_WIDTH, Math.max(400, Math.round(V_HEIGHT * (w / h))));
+            viewW = Math.min(V_WIDTH, Math.max(480, Math.round(V_HEIGHT * (w / h))));
             camX = V_WIDTH - viewW;
         } else {
             isPortraitView = false;
@@ -396,8 +396,9 @@
             camX = 0;
         }
 
+        const scale = Math.min(canvas.width / viewW, canvas.height / V_HEIGHT);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.scale(canvas.width / viewW, canvas.height / V_HEIGHT);
+        ctx.scale(scale, scale);
     }
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 100));
