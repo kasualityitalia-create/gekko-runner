@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gekko Runner | Kasuality Arcade</title>
-    <meta name="description" content="The Reverse Chroma Runner - A retro arcade game by Kasuality: reverse runner mechanics, OKLCH colors, 100% offline PWA, zero dependencies, WCAG 2.2 AAA certified.">
+    <meta name="description" content="Il gioco offline di Kasuality: guida Gekko, evita gli ostacoli in un mondo in bianco e nero e colora la città con la bomboletta spray!">
     <link rel="canonical" href="https://www.kasuality.com/gekko/">
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="icon" type="image/x-icon" href="/img/favicon.ico">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#18181b">
     <meta name="mobile-web-app-capable" content="yes">
@@ -14,21 +14,23 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Gekko Runner">
 
-    <!-- Open Graph / Social Cards -->
+    <!-- Open Graph / Facebook / WhatsApp / Telegram -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.kasuality.com/gekko/">
     <meta property="og:title" content="Gekko Runner | Kasuality Arcade">
-    <meta property="og:description" content="The Reverse Chroma Runner - A retro arcade game by Kasuality: reverse runner mechanics, OKLCH spray paint, 100% offline PWA, WCAG 2.2 AAA certified.">
+    <meta property="og:description" content="Il gioco arcade offline di Kasuality: guida Gekko, evita gli ostacoli in un mondo in bianco e nero e colora la città con la bomboletta spray!">
     <meta property="og:image" content="https://www.kasuality.com/img/social-card.jpg">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://www.kasuality.com/gekko/">
     <meta name="twitter:title" content="Gekko Runner | Kasuality Arcade">
-    <meta name="twitter:description" content="The Reverse Chroma Runner - A retro arcade game by Kasuality: reverse runner mechanics, OKLCH spray paint, 100% offline PWA, WCAG 2.2 AAA certified.">
+    <meta name="twitter:description" content="Il gioco arcade offline di Kasuality: guida Gekko, evita gli ostacoli in un mondo in bianco e nero e colora la città con la bomboletta spray!">
     <meta name="twitter:image" content="https://www.kasuality.com/img/social-card.jpg">
 
     <link rel="stylesheet" href="style.css">
+    <!-- Telemetria Anonimizzata GDPR Kasuality -->
+    <script src="/kasuality-analytics.js" defer></script>
 </head>
 <body>
 
@@ -41,7 +43,7 @@
                 <span class="by-brand">by <a id="brandLink" href="https://www.kasuality.com" target="_blank" rel="noopener">Kasuality</a></span>
             </div>
             <div class="header-actions">
-                <!-- Icona Tema Sole / Luna in puro SVG (Target 40-44px WCAG AAA) -->
+                <!-- Icona Tema Sole / Luna in puro SVG (Target 44x44px AAA) -->
                 <button id="themeBtn" class="btn-icon" aria-pressed="false" aria-label="Attiva modalità scura" title="Cambia Modalità Giorno / Notte">
                     <svg class="icon-svg icon-moon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
@@ -59,28 +61,34 @@
                     </svg>
                 </button>
 
-                <!-- Icona Audio Altoparlante On / Off in puro SVG (Target 40-44px WCAG AAA) -->
+                <!-- Icona Audio / Mute in puro SVG (Target 44x44px AAA) -->
                 <button id="muteBtn" class="btn-icon" aria-pressed="false" aria-label="Disattiva audio" title="Attiva / Disattiva Audio">
                     <svg class="icon-svg icon-sound-on" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                         <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
                     </svg>
                     <svg class="icon-svg icon-sound-off" style="display:none;" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="1" y1="1" x2="23" y2="23"></line>
                         <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                        <path d="M17 9l4 4m0-4l-4 4"></path>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
                     </svg>
                 </button>
             </div>
         </header>
 
-        <!-- Area di Gioco Canvas con Live Region per Screen Reader (WCAG AAA) -->
+        <!-- Area di Gioco Canvas con Mirror Accessibile e Live Region (WCAG 1.1.1 / 4.1.3) -->
         <div class="canvas-wrapper">
-            <canvas id="gameCanvas" width="1000" height="360" role="img" aria-label="Gekko Runner: Gioco arcade Kasuality"></canvas>
+            <canvas id="gameCanvas" role="img" aria-label="Gekko corre in un ambiente urbano in bianco e nero. Premi Spazio per saltare o Freccia Giù per scivolare."></canvas>
             <p id="gameStatus" class="sr-only" role="status" aria-live="polite"></p>
         </div>
 
-        <!-- Footer controlli semantico con contrasti certificati AAA -->
+        <!-- Pulsanti Touch Dedicati per Smartphone Verticale (Nascosti su Desktop) -->
+        <div class="mobile-touch-pad" id="mobileTouchPad">
+            <button type="button" id="btnDuckMob" class="touch-btn touch-btn-duck">CHINATI</button>
+            <button type="button" id="btnJumpMob" class="touch-btn touch-btn-jump">SALTA</button>
+        </div>
+
+        <!-- Barra inferiore Istruzioni Semantiche con tag kbd -->
         <footer class="controls-footer">
             <div class="desktop-help">
                 <svg class="footer-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -119,11 +127,11 @@
     <script src="audio.js"></script>
     <script src="game.js"></script>
 
-    <!-- Service Worker Cache Engine (PWA Portable Offline) -->
+    <!-- Service Worker Cache Engine per Gioco 100% Offline Continuativo -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function () {
-                navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+                navigator.serviceWorker.register('/gekko/sw.js', { scope: '/gekko/' }).catch(function () {});
             });
         }
     </script>

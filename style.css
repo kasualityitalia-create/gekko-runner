@@ -1,7 +1,7 @@
 /* ==========================================================================
    Gekko Runner - Kasuality Arcade (Stile Retro Moderno Bianco e Nero)
-   Conforme agli standard WCAG 2.2 AAA & APCA
-   Responsive Mobile Ottimizzato & PWA Ready
+   Conforme agli standard WCAG 2.2 AAA e APCA
+   Responsive Mobile Ottimizzato e PWA Ready
    ========================================================================== */
 
 * {
@@ -298,6 +298,42 @@ body.dark-mode kbd.key-badge {
     display: none;
 }
 
+.mobile-touch-pad {
+    display: none;
+}
+
+.touch-btn {
+    height: 54px;
+    border: 2px solid #18181b;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+}
+
+.touch-btn:active {
+    transform: scale(0.97);
+    opacity: 0.9;
+}
+
+.touch-btn-duck {
+    background-color: #4338ca;
+}
+
+.touch-btn-jump {
+    background-color: #065f46;
+}
+
+body.dark-mode .touch-btn {
+    border-color: #fafafa;
+}
+
 /* -------------------------------------------------------------------------
    RESPONSIVE DESIGN MOBILE (< 768px)
    ------------------------------------------------------------------------- */
@@ -397,6 +433,33 @@ body.dark-mode kbd.key-badge {
 
     .controls-footer {
         font-size: 0.75rem;
+    }
+}
+
+/* Modalità Smartphone Verticale (Portrait): Canvas Espanso + Tasti Pollice */
+@media (max-width: 768px) and (orientation: portrait) {
+    .game-container {
+        min-height: calc(100dvh - 16px);
+    }
+
+    .canvas-wrapper {
+        flex: 1;
+        aspect-ratio: auto;
+        min-height: 290px;
+    }
+
+    .mobile-touch-pad {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        padding: 10px 12px;
+        background: #fafafa;
+        border-top: 2px solid #e4e4e7;
+    }
+
+    body.dark-mode .mobile-touch-pad {
+        background: #18181b;
+        border-color: #27272a;
     }
 }
 

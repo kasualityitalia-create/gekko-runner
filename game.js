@@ -1,7 +1,7 @@
 /**
  * Gekko Runner - The Reverse Chroma Runner
  * Kasuality Arcade - 100% Client-Side, Zero Dipendenze
- * Conforme agli standard WCAG 2.2 AAA & APCA
+ * Conforme agli standard WCAG 2.2 AAA e APCA
  */
 
 (function () {
@@ -74,7 +74,7 @@
             subtitle: "The Reverse Chroma Runner",
             introDesc: "A dull black and white world: bring it to life with vibrant spray paint!",
             jumpTitle: "▲  JUMP",
-            jumpHeadline: "Jump & Paint on the fly",
+            jumpHeadline: "Jump and Paint on the fly",
             jumpDesk: "• Spacebar or Up Arrow",
             jumpMob: "• 1 Tap on screen on mobile",
             jumpTip: "✦ Jump near stencils to spray paint them!",
@@ -291,6 +291,9 @@
     const V_WIDTH = 1000;
     const V_HEIGHT = 360;
     const GROUND_Y = 305;
+    let viewW = V_WIDTH;
+    let camX = 0;
+    let isPortraitView = false;
 
     // Sprite di Gekko (Uso diretto PNG nativi per massima nitidezza e leggerezza)
     const gekkoImg = new Image();
@@ -373,18 +376,28 @@
     let lastTapTime = 0;
     let touchStartY = 0;
 
-    // Inizializzazione Canvas per Retina / HiDPI e Responsive Mobile
+    // Inizializzazione Canvas per Retina / HiDPI e Responsive Mobile (Verticale + Orizzontale)
     function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const w = rect.width || canvas.clientWidth || 360;
-        const h = w * (V_HEIGHT / V_WIDTH);
+        const h = rect.height || Math.round(w * (V_HEIGHT / V_WIDTH));
 
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
 
+        if (h / w > 0.55) {
+            isPortraitView = true;
+            viewW = Math.min(V_WIDTH, Math.max(400, Math.round(V_HEIGHT * (w / h))));
+            camX = V_WIDTH - viewW;
+        } else {
+            isPortraitView = false;
+            viewW = V_WIDTH;
+            camX = 0;
+        }
+
         ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.scale(canvas.width / V_WIDTH, canvas.height / V_HEIGHT);
+        ctx.scale(canvas.width / viewW, canvas.height / V_HEIGHT);
     }
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 100));
@@ -568,6 +581,47 @@
             lastTapTime = 0;
         }
     }, { passive: false });
+
+    // Pulsanti Touch Dedicati per Smartphone Verticale
+    const btnJumpMob = document.getElementById('btnJumpMob');
+    const btnDuckMob = document.getElementById('btnDuckMob');
+    if (btnJumpMob) {
+        btnJumpMob.textContent = t.jumpTitle;
+        const triggerJump = (e) => {
+            e.preventDefault();
+            if (currentState === STATE.START || currentState === STATE.GAMEOVER) {
+                resetGame();
+            } else {
+                jump();
+            }
+        };
+        btnJumpMob.addEventListener('touchstart', triggerJump, { passive: false });
+        btnJumpMob.addEventListener('mousedown', triggerJump);
+    }
+    if (btnDuckMob) {
+        btnDuckMob.textContent = t.duckTitle;
+        const startDuck = (e) => {
+            e.preventDefault();
+            if (currentState === STATE.START || currentState === STATE.GAMEOVER) {
+                resetGame();
+            } else {
+                duck(999999);
+            }
+        };
+        const stopDuck = (e) => {
+            e.preventDefault();
+            if (gekko.isDucking) {
+                gekko.duckTimer = 0;
+                gekko.isDucking = false;
+                gekko.y = GROUND_Y - gekko.h;
+            }
+        };
+        btnDuckMob.addEventListener('touchstart', startDuck, { passive: false });
+        btnDuckMob.addEventListener('touchend', stopDuck, { passive: false });
+        btnDuckMob.addEventListener('touchcancel', stopDuck, { passive: false });
+        btnDuckMob.addEventListener('mousedown', startDuck);
+        btnDuckMob.addEventListener('mouseup', stopDuck);
+    }
 
     // Gestione Mute con Icone SVG e ARIA Accessibility
     const iconSoundOn = muteBtn.querySelector('.icon-sound-on');
@@ -871,7 +925,9 @@
         if (canvas.width === 0 || canvas.height === 0) {
             resizeCanvas();
         }
-        ctx.clearRect(0, 0, V_WIDTH, V_HEIGHT);
+        ctx.clearRect(0, 0, viewW, V_HEIGHT);
+        ctx.save();
+        ctx.translate(-camX, 0);
 
         const primaryColor = isDarkMode ? '#fafafa' : '#18181b';
         const secondaryColor = isDarkMode ? '#a1a1aa' : '#52525b'; // Contrasto 7.41:1 light / 7.30:1 dark AAA
@@ -962,7 +1018,7 @@
             }
         });
 
-        // 4. Disegno Ostacoli B&W (Fill solido per ipovisione conforme WCAG 1.4.11 > 3:1)
+        // 4. Disegno Ostacoli Bianco e Nero (Fill solido per ipovisione conforme WCAG 1.4.11 > 3:1)
         obstacles.forEach((obs) => {
             ctx.save();
             if (obs.type === 'bucket') {
@@ -1040,26 +1096,14 @@
                 ctx.fillRect(gekko.x, currentY, gekko.duckW, gekko.duckH);
             }
         } else {
-            const animAllowed = !prefersReducedMotion;
-            const phase = animAllowed ? Math.sin(gekko.runFrame * (Math.PI / 2)) : 0;
-            const bobbing = (gekko.isGrounded && animAllowed) ? Math.abs(phase) * -2.5 : 0;
-            const tilt = animAllowed
-                ? (gekko.isGrounded ? phase * 0.045 : Math.max(-0.08, Math.min(0.08, gekko.vy * 0.005)))
-                : 0;
-            const stretch = (gekko.isGrounded && animAllowed) ? Math.cos(gekko.runFrame * Math.PI) * 0.025 : 0;
+            const bobbing = gekko.isGrounded ? Math.sin(gekko.runFrame * Math.PI) * 2.5 : 0;
             const currentY = gekko.y + bobbing;
 
-            const cx = gekko.x + gekko.w / 2;
-            const cy = currentY + gekko.h;
-            ctx.translate(cx, cy);
-            ctx.rotate(tilt);
-            ctx.scale(1 + stretch, 1 - stretch);
-
             if (assetsLoaded && gekkoImg.complete && gekkoImg.naturalWidth > 0) {
-                ctx.drawImage(gekkoImg, -gekko.w / 2, -gekko.h, gekko.w, gekko.h);
+                ctx.drawImage(gekkoImg, gekko.x, currentY, gekko.w, gekko.h);
             } else {
                 ctx.fillStyle = '#047857';
-                ctx.fillRect(-gekko.w / 2, -gekko.h, gekko.w, gekko.h);
+                ctx.fillRect(gekko.x, currentY, gekko.w, gekko.h);
             }
         }
         ctx.restore();
@@ -1078,6 +1122,8 @@
             ctx.restore();
         });
 
+        ctx.restore(); // Fine camera mondo
+
         // 8. HUD Arcade Multilingua con contrasti WCAG AAA verificati
         ctx.save();
         ctx.fillStyle = primaryColor;
@@ -1086,18 +1132,18 @@
 
         const sStr = String(score).padStart(5, '0');
         const hiStr = String(hiScore).padStart(5, '0');
-        ctx.fillText(`HI ${hiStr}  ${sStr}`, V_WIDTH - 25, 34);
+        ctx.fillText(`HI ${hiStr}  ${sStr}`, viewW - 20, 34);
 
         ctx.textAlign = 'left';
         ctx.font = '700 13px monospace';
         // Contrasto 7.73:1 (light) / 7.30:1 (dark) AAA
         ctx.fillStyle = isDarkMode ? '#a1a1aa' : '#52525b';
-        ctx.fillText(`${t.hudPainted}: ${paintedCount}`, 25, 34);
+        ctx.fillText(`${t.hudPainted}: ${paintedCount}`, 20, 34);
 
         if (comboStreak > 1) {
             // Contrasto 7.88:1 (light) / 10.32:1 (dark) AAA
             ctx.fillStyle = isDarkMode ? '#f9a8d4' : '#9d174d';
-            ctx.fillText(`${t.hudCombo} x${comboStreak} 🔥`, 220, 34);
+            ctx.fillText(`${t.hudCombo} x${comboStreak} 🔥`, isPortraitView ? 20 : 220, isPortraitView ? 56 : 34);
         }
         ctx.restore();
 
@@ -1113,7 +1159,7 @@
     function drawStartScreen() {
         ctx.save();
         ctx.fillStyle = isDarkMode ? 'rgba(18, 18, 20, 0.94)' : 'rgba(255, 255, 255, 0.95)';
-        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+        ctx.fillRect(0, 0, viewW, V_HEIGHT);
 
         const primaryColor = isDarkMode ? '#ffffff' : '#18181b';
         const cardBg = isDarkMode ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.03)';
@@ -1123,88 +1169,139 @@
 
         // 1. Titolo Principale e Sottotitolo
         ctx.fillStyle = primaryColor;
-        ctx.font = '800 28px monospace';
-        ctx.fillText(t.title, V_WIDTH / 2, 52);
+        ctx.font = isPortraitView ? '800 24px monospace' : '800 28px monospace';
+        ctx.fillText(t.title, viewW / 2, isPortraitView ? 42 : 52);
 
         // Contrasto 7.41:1 light / 7.30:1 dark AAA
         ctx.fillStyle = isDarkMode ? '#a1a1aa' : '#52525b';
-        ctx.font = '600 14px -apple-system, sans-serif';
-        ctx.fillText(t.introDesc, V_WIDTH / 2, 76);
+        ctx.font = isPortraitView ? '600 12px -apple-system, sans-serif' : '600 14px -apple-system, sans-serif';
+        ctx.fillText(t.introDesc, viewW / 2, isPortraitView ? 64 : 76);
 
-        // 2. Scheda Sinistra: Istruzioni SALTO
-        const cardW = 320;
-        const cardH = 135;
-        const cardY = 106;
-        const leftX = V_WIDTH / 2 - cardW - 18;
+        if (isPortraitView) {
+            // Layout Verticale Impilato per Smartphone Portrait
+            const cardW = Math.min(340, viewW - 40);
+            const cardH = 88;
+            const cx = (viewW - cardW) / 2;
 
-        ctx.fillStyle = cardBg;
-        ctx.fillRect(leftX, cardY, cardW, cardH);
-        ctx.strokeStyle = cardBorder;
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(leftX, cardY, cardW, cardH);
+            // Card Salto
+            ctx.fillStyle = cardBg;
+            ctx.fillRect(cx, 84, cardW, cardH);
+            ctx.strokeStyle = cardBorder;
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(cx, 84, cardW, cardH);
 
-        // Badge Salto con verde scuro #065f46 (Contrasto 7.68:1 AAA su testo bianco)
-        ctx.fillStyle = '#065f46';
-        ctx.fillRect(leftX + 18, cardY + 16, 95, 26);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 12px monospace';
-        ctx.fillText(t.jumpTitle, leftX + 65, cardY + 33);
+            ctx.fillStyle = '#065f46';
+            ctx.fillRect(cx + 14, 96, 86, 24);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText(t.jumpTitle, cx + 57, 112);
 
-        ctx.textAlign = 'left';
-        ctx.fillStyle = primaryColor;
-        ctx.font = '700 14px -apple-system, sans-serif';
-        ctx.fillText(t.jumpHeadline, leftX + 124, cardY + 34);
+            ctx.textAlign = 'left';
+            ctx.fillStyle = primaryColor;
+            ctx.font = '700 13px -apple-system, sans-serif';
+            ctx.fillText(t.jumpHeadline, cx + 110, 113);
+            ctx.font = '12px -apple-system, sans-serif';
+            ctx.fillStyle = isDarkMode ? '#d4d4d8' : '#52525b';
+            ctx.fillText(t.jumpMob, cx + 14, 140);
+            ctx.fillStyle = isDarkMode ? '#34d399' : '#065f46';
+            ctx.font = '700 11px -apple-system, sans-serif';
+            ctx.fillText(t.jumpTip, cx + 14, 160);
 
-        // Testo istruzioni scheda (Contrasto 7.22:1 light / 11.99:1 dark AAA)
-        ctx.font = '13px -apple-system, sans-serif';
-        ctx.fillStyle = isDarkMode ? '#d4d4d8' : '#52525b';
-        ctx.fillText(t.jumpDesk, leftX + 18, cardY + 68);
-        ctx.fillText(t.jumpMob, leftX + 18, cardY + 90);
+            // Card Chinati
+            ctx.textAlign = 'center';
+            ctx.fillStyle = cardBg;
+            ctx.fillRect(cx, 184, cardW, cardH);
+            ctx.strokeStyle = cardBorder;
+            ctx.strokeRect(cx, 184, cardW, cardH);
 
-        // Tip con verde conforme (#065f46 light 7.17:1 / #34d399 dark 8.67:1 AAA)
-        ctx.fillStyle = isDarkMode ? '#34d399' : '#065f46';
-        ctx.font = '700 12px -apple-system, sans-serif';
-        ctx.fillText(t.jumpTip, leftX + 18, cardY + 116);
+            ctx.fillStyle = '#4338ca';
+            ctx.fillRect(cx + 14, 196, 94, 24);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText(t.duckTitle, cx + 61, 212);
 
-        // 3. Scheda Destra: Istruzioni SCIVOLATA
-        const rightX = V_WIDTH / 2 + 18;
+            ctx.textAlign = 'left';
+            ctx.fillStyle = primaryColor;
+            ctx.font = '700 13px -apple-system, sans-serif';
+            ctx.fillText(t.duckHeadline, cx + 118, 213);
+            ctx.font = '12px -apple-system, sans-serif';
+            ctx.fillStyle = isDarkMode ? '#d4d4d8' : '#52525b';
+            ctx.fillText(t.duckMob, cx + 14, 240);
+            ctx.fillStyle = isDarkMode ? '#a5b4fc' : '#4338ca';
+            ctx.font = '700 11px -apple-system, sans-serif';
+            ctx.fillText(t.duckTip, cx + 14, 260);
+        } else {
+            // 2. Scheda Sinistra: Istruzioni SALTO
+            const cardW = 320;
+            const cardH = 135;
+            const cardY = 106;
+            const leftX = viewW / 2 - cardW - 18;
 
-        ctx.fillStyle = cardBg;
-        ctx.fillRect(rightX, cardY, cardW, cardH);
-        ctx.strokeStyle = cardBorder;
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(rightX, cardY, cardW, cardH);
+            ctx.fillStyle = cardBg;
+            ctx.fillRect(leftX, cardY, cardW, cardH);
+            ctx.strokeStyle = cardBorder;
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(leftX, cardY, cardW, cardH);
 
-        // Badge Chinati con indaco scuro #4338ca (Contrasto 7.90:1 AAA su testo bianco)
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#4338ca';
-        ctx.fillRect(rightX + 18, cardY + 16, 105, 26);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 12px monospace';
-        ctx.fillText(t.duckTitle, rightX + 70, cardY + 33);
+            // Badge Salto con verde scuro #065f46 (Contrasto 7.68:1 AAA su testo bianco)
+            ctx.fillStyle = '#065f46';
+            ctx.fillRect(leftX + 18, cardY + 16, 95, 26);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText(t.jumpTitle, leftX + 65, cardY + 33);
 
-        ctx.textAlign = 'left';
-        ctx.fillStyle = primaryColor;
-        ctx.font = '700 14px -apple-system, sans-serif';
-        ctx.fillText(t.duckHeadline, rightX + 132, cardY + 34);
+            ctx.textAlign = 'left';
+            ctx.fillStyle = primaryColor;
+            ctx.font = '700 14px -apple-system, sans-serif';
+            ctx.fillText(t.jumpHeadline, leftX + 124, cardY + 34);
 
-        ctx.font = '13px -apple-system, sans-serif';
-        ctx.fillStyle = isDarkMode ? '#d4d4d8' : '#52525b';
-        ctx.fillText(t.duckDesk, rightX + 18, cardY + 68);
-        ctx.fillText(t.duckMob, rightX + 18, cardY + 90);
+            ctx.font = '13px -apple-system, sans-serif';
+            ctx.fillStyle = isDarkMode ? '#d4d4d8' : '#52525b';
+            ctx.fillText(t.jumpDesk, leftX + 18, cardY + 68);
+            ctx.fillText(t.jumpMob, leftX + 18, cardY + 90);
 
-        // Tip con indaco conforme (#4338ca light 7.38:1 / #a5b4fc dark 8.36:1 AAA)
-        ctx.fillStyle = isDarkMode ? '#a5b4fc' : '#4338ca';
-        ctx.font = '700 12px -apple-system, sans-serif';
-        ctx.fillText(t.duckTip, rightX + 18, cardY + 116);
+            ctx.fillStyle = isDarkMode ? '#34d399' : '#065f46';
+            ctx.font = '700 12px -apple-system, sans-serif';
+            ctx.fillText(t.jumpTip, leftX + 18, cardY + 116);
+
+            // 3. Scheda Destra: Istruzioni SCIVOLATA
+            const rightX = viewW / 2 + 18;
+
+            ctx.fillStyle = cardBg;
+            ctx.fillRect(rightX, cardY, cardW, cardH);
+            ctx.strokeStyle = cardBorder;
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(rightX, cardY, cardW, cardH);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#4338ca';
+            ctx.fillRect(rightX + 18, cardY + 16, 105, 26);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText(t.duckTitle, rightX + 70, cardY + 33);
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = primaryColor;
+            ctx.font = '700 14px -apple-system, sans-serif';
+            ctx.fillText(t.duckHeadline, rightX + 132, cardY + 34);
+
+            ctx.font = '13px -apple-system, sans-serif';
+            ctx.fillStyle = isDarkMode ? '#d4d4d8' : '#52525b';
+            ctx.fillText(t.duckDesk, rightX + 18, cardY + 68);
+            ctx.fillText(t.duckMob, rightX + 18, cardY + 90);
+
+            ctx.fillStyle = isDarkMode ? '#a5b4fc' : '#4338ca';
+            ctx.font = '700 12px -apple-system, sans-serif';
+            ctx.fillText(t.duckTip, rightX + 18, cardY + 116);
+        }
 
         // 4. Prompt Lampeggiante (Fisso se l'utente richiede riduzione movimento)
         ctx.textAlign = 'center';
         const blink = prefersReducedMotion ? true : (Math.floor(Date.now() / 420) % 2 === 0);
         if (blink) {
             ctx.fillStyle = isDarkMode ? '#fafafa' : '#18181b';
-            ctx.font = '800 15px monospace';
-            ctx.fillText(t.startPrompt, V_WIDTH / 2, 290);
+            ctx.font = isPortraitView ? '800 13px monospace' : '800 15px monospace';
+            ctx.fillText(t.startPrompt, viewW / 2, isPortraitView ? 314 : 290);
         }
 
         ctx.restore();
@@ -1214,24 +1311,24 @@
     function drawGameOverScreen() {
         ctx.save();
         ctx.fillStyle = isDarkMode ? 'rgba(18, 18, 20, 0.94)' : 'rgba(255, 255, 255, 0.94)';
-        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+        ctx.fillRect(0, 0, viewW, V_HEIGHT);
 
         ctx.textAlign = 'center';
 
         ctx.fillStyle = isDarkMode ? '#ffffff' : '#18181b';
-        ctx.font = '800 34px monospace';
-        ctx.fillText(t.gameOver, V_WIDTH / 2, V_HEIGHT / 2 - 38);
+        ctx.font = isPortraitView ? '800 28px monospace' : '800 34px monospace';
+        ctx.fillText(t.gameOver, viewW / 2, V_HEIGHT / 2 - 38);
 
         // Contrasto 7.41:1 light / 7.30:1 dark AAA
         ctx.fillStyle = isDarkMode ? '#a1a1aa' : '#52525b';
-        ctx.font = '700 14px -apple-system, sans-serif';
-        ctx.fillText(`${t.statsScore}: ${score}   |   ${t.statsPainted}: ${paintedCount}   |   ${t.statsCombo}: x${maxCombo}`, V_WIDTH / 2, V_HEIGHT / 2 + 5);
+        ctx.font = isPortraitView ? '700 13px -apple-system, sans-serif' : '700 14px -apple-system, sans-serif';
+        ctx.fillText(`${t.statsScore}: ${score}   |   ${t.statsPainted}: ${paintedCount}   |   ${t.statsCombo}: x${maxCombo}`, viewW / 2, V_HEIGHT / 2 + 5);
 
         const blink = prefersReducedMotion ? true : (Math.floor(Date.now() / 420) % 2 === 0);
         if (blink) {
             ctx.fillStyle = isDarkMode ? '#fafafa' : '#18181b';
-            ctx.font = '700 15px monospace';
-            ctx.fillText(t.restartPrompt, V_WIDTH / 2, V_HEIGHT / 2 + 52);
+            ctx.font = isPortraitView ? '700 13px monospace' : '700 15px monospace';
+            ctx.fillText(t.restartPrompt, viewW / 2, V_HEIGHT / 2 + 52);
         }
         ctx.restore();
     }
